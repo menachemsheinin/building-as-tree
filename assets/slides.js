@@ -511,7 +511,10 @@
           h('span', { class: 'vid-msg' }, 'YouTube לא מתנגן בתוך מצגת שנפתחה כקובץ. לחצו לפתיחה ב-YouTube, או הציגו את המצגת דרך edit.bat'));
       } else {
         // התחלה אוטומטית: הכתובת נטענת רק כשמגיעים לשקף (deck.js), וכך הסרטון מתחיל ברגע ההגעה ונעצר ביציאה
-        const auto = s.autoplay ? { 'data-autosrc': p.src + (p.src.includes('?') ? '&' : '?') + 'autoplay=1' } : { src: p.src };
+        // YouTube: נטען מראש (מושהה) בשקף שלפני, ומופעל מיד בהגעה דרך ה-API (deck.js). בלי סרגל בקרה, לוגו מצומצם והצעות בסוף
+        const isYt = /youtube(-nocookie)?\.com\/embed\//.test(p.src);
+        const ytQ = 'enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&disablekb=1';
+        const auto = s.autoplay ? (isYt ? { 'data-autosrc': p.src + (p.src.includes('?') ? '&' : '?') + ytQ, 'data-yt': '1' } : { 'data-autosrc': p.src + (p.src.includes('?') ? '&' : '?') + 'autoplay=1' }) : { src: p.src };
         body = h('iframe', Object.assign({
           title: p.title || 'סרטון', allowfullscreen: true, loading: s.autoplay ? 'eager' : 'lazy', referrerpolicy: 'strict-origin-when-cross-origin',
           allow: 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write',
@@ -521,7 +524,9 @@
       if (s.full) { // כל העמוד: בלי כותרת, כיתוב ומסגרת
         // מגן שקוף מעל הסרטון (חוץ מסרגל הבקרה התחתון): בלעדיו הגלגלת מעל ה-iframe לא מגיעה למצגת ולא מקדמת שקף
         const shield = h('div', { class: 'vid-shield', style: { position: 'absolute', left: '0', right: '0', top: '0', bottom: '13%', zIndex: 3 }, onclick: (e) => e.stopPropagation() });
-        return [h('div', { class: 'vidbox', style: { position: 'absolute', inset: '0', height: 'auto', border: '0', borderRadius: '0', zIndex: 2 } }, body, shield)];
+        // כיסוי שחור שמסתיר את מסך הטעינה של YouTube עד שהסרטון מתחיל לנגן (deck.js מעמעם אותו)
+        const cover = (s.autoplay && body && body.dataset && body.dataset.yt) ? h('div', { class: 'vid-cover', style: { position: 'absolute', inset: '0', background: '#000', zIndex: 4, pointerEvents: 'none', transition: 'opacity .8s ease' } }) : null;
+        return [h('div', { class: 'vidbox', style: { position: 'absolute', inset: '0', height: 'auto', border: '0', borderRadius: '0', zIndex: 2 } }, body, shield, cover)];
       }
       return [
         s.title ? h('h2', { style: { marginBottom: '16px' } }, s.title) : null,

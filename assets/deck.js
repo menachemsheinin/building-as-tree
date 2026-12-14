@@ -249,6 +249,41 @@
     };
 
     let smilCur = -1;
+    /* YouTube עם התחלה אוטומטית: הנגן נטען מראש (מושהה) כשהשקף הבא הוא הסרטון, ומופעל מיד בהגעה. כיסוי שחור מסתיר את מסך הטעינה עד שהסרטון מנגן */
+    const ytSend = (f, msg) => { try { f.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (e) {} };
+    const ytCover = (f, show, instant) => { const c = f.parentElement && f.parentElement.querySelector('.vid-cover'); if (!c) return; c.style.transition = instant ? 'none' : ''; c.style.opacity = show ? '1' : '0'; };
+    function ytPlayIfReady(f) {
+      if (f.dataset.arrived !== '1' || f.dataset.ready !== '1' || f.dataset.playing === '1') return;
+      f.dataset.playing = '1';
+      ytSend(f, { event: 'command', func: 'playVideo', args: [] });
+      clearTimeout(f._cv); f._cv = setTimeout(() => ytCover(f, false), 3500);
+    }
+    function ytSync(f, i) {
+      const near = i === cur || i === cur + 1;
+      if (near && !f.getAttribute('src')) {
+        f.dataset.ready = ''; f.dataset.playing = '';
+        f.addEventListener('load', () => {
+          let n = 0; clearInterval(f._hs);
+          f._hs = setInterval(() => { if (f.dataset.ready === '1' || ++n > 40 || !f.getAttribute('src')) { clearInterval(f._hs); return; } ytSend(f, { event: 'listening', id: 1, channel: 'widget' }); }, 250);
+        }, { once: true });
+        f.setAttribute('src', f.dataset.autosrc);
+      } else if (!near && f.getAttribute('src')) {
+        f.removeAttribute('src'); f.dataset.arrived = ''; f.dataset.ready = ''; f.dataset.playing = ''; ytCover(f, true, true);
+      }
+      if (i === cur) { if (f.dataset.arrived !== '1') { f.dataset.arrived = '1'; ytCover(f, true, true); } ytPlayIfReady(f); }
+      else if (f.dataset.arrived === '1') { f.dataset.arrived = ''; f.dataset.playing = ''; ytSend(f, { event: 'command', func: 'stopVideo', args: [] }); ytCover(f, true, true); }
+    }
+    addEventListener('message', (e) => {
+      if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\//, ''))) return;
+      let d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      const f = [...document.querySelectorAll('iframe[data-yt]')].find((x) => x.contentWindow === e.source);
+      if (!f || !d) return;
+      if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') {
+        if (f.dataset.ready !== '1') { f.dataset.ready = '1'; ytPlayIfReady(f); }
+        const st = d.info && d.info.playerState;
+        if (st === 1 && f.dataset.arrived === '1') { clearTimeout(f._cv); setTimeout(() => ytCover(f, false), 250); }
+      }
+    });
     function render() {
       const sl = slides[cur];
       slides.forEach((s, i) => s.el.classList.toggle('on', i === cur));
@@ -256,6 +291,7 @@
       if (smilCur !== cur) { smilCur = cur; sl.el.querySelectorAll('svg').forEach((v) => { try { v.setCurrentTime(0); } catch (e) {} }); }
       // סרטון עם התחלה אוטומטית: נטען ומתחיל ברגע ההגעה לשקף, ונעצר (מתפרק) בעזיבה
       slides.forEach((s, i) => s.el.querySelectorAll('iframe[data-autosrc]').forEach((f) => {
+        if (f.dataset.yt) { ytSync(f, i); return; }
         if (i === cur) { if (!f.getAttribute('src')) f.setAttribute('src', f.dataset.autosrc); } else if (f.getAttribute('src')) f.removeAttribute('src');
       }));
       sl.el.querySelectorAll('[data-step]').forEach((e) => e.classList.toggle('on', Number(e.dataset.step) <= step && (e.dataset.stepoff === undefined || step < Number(e.dataset.stepoff))));
