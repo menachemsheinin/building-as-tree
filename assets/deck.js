@@ -248,9 +248,12 @@
       autoTimers.push(setTimeout(() => { autoRunning = false; }, maxT + 3500));
     };
 
+    let smilCur = -1;
     function render() {
       const sl = slides[cur];
       slides.forEach((s, i) => s.el.classList.toggle('on', i === cur));
+      // הנפשות SVG (SMIL) מתחילות מההתחלה ברגע ההגעה לשקף, ולא מרגע טעינת הדף
+      if (smilCur !== cur) { smilCur = cur; sl.el.querySelectorAll('svg').forEach((v) => { try { v.setCurrentTime(0); } catch (e) {} }); }
       // סרטון עם התחלה אוטומטית: נטען ומתחיל ברגע ההגעה לשקף, ונעצר (מתפרק) בעזיבה
       slides.forEach((s, i) => s.el.querySelectorAll('iframe[data-autosrc]').forEach((f) => {
         if (i === cur) { if (!f.getAttribute('src')) f.setAttribute('src', f.dataset.autosrc); } else if (f.getAttribute('src')) f.removeAttribute('src');
@@ -262,9 +265,13 @@
       instantNext = false;
       // התחלה אוטומטית של שלב ראשון ברגע ההגעה לשקף (השדה autostep = השהיה בשניות)
       clearTimeout(asTimer);
-      if (sl.def.autostep !== undefined && sl.def.autostep !== '' && step === 0 && sl.steps > 0) {
-        const mine = cur;
-        asTimer = setTimeout(() => { if (cur === mine && step === 0) { step = 1; render(); } }, Number(sl.def.autostep) * 1000);
+      // אפשר גם רשימה מופרדת בפסיקים (למשל "0.3,4"): השהיה לפני כל שלב אוטומטי, לפי הסדר
+      if (sl.def.autostep !== undefined && sl.def.autostep !== '') {
+        const list = String(sl.def.autostep).split(',').map(Number).filter((v) => !isNaN(v));
+        if (step < list.length && step < sl.steps) {
+          const mine = cur, at = step;
+          asTimer = setTimeout(() => { if (cur === mine && step === at) { step = at + 1; render(); } }, list[step] * 1000);
+        }
       }
       cnt.textContent = cur + 1 + ' / ' + slides.length;
       bar.style.width = ((cur + 1) / slides.length) * 100 + '%';

@@ -721,7 +721,7 @@
         if (mode.includes('n')) T += dy;
         // Shift בשינוי גודל: שומר על הפרופורציות של המסגרת (הפינה הנגדית נשארת במקומה); בלי הצמדה
         const keep = ev.shiftKey && o.w > 0 && o.h > 0 && mode.length === 2;
-        if (it.kind === 'image' && (mode.length === 1 || ev.ctrlKey || ev.metaKey)) { stretch = true; const im = n.querySelector('img'); if (im && !(+it.cl || +it.cr || +it.ct || +it.cb)) im.style.objectFit = 'fill'; }
+        if (it.kind === 'image' && (ev.ctrlKey || ev.metaKey)) { stretch = true; const im = n.querySelector('img'); if (im && !(+it.cl || +it.cr || +it.ct || +it.cb)) im.style.objectFit = 'fill'; }
         if (keep) {
           const f = Math.max(Math.max(40, R - L) / o.w, Math.max(24, B - T) / o.h);
           const nw = o.w * f, nh = o.h * f;
@@ -1085,7 +1085,7 @@
     const input = h('input', { type: 'text', value: obj[f.k] || '', placeholder: 'נתיב לתמונה (או Ctrl+V להדבקה)', oninput: (e) => { obj[f.k] = e.target.value; changed(); thumb(); } });
     const file = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async (e) => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) place(await uploadAll(fl), slot); } });
     const prev = h('div', { class: 'thumb' });
-    const set = (p) => { obj[f.k] = p; input.value = p; thumb(); changed(); snap(); };
+    const set = (p) => { if (obj.kind === 'image' && f.k === 'src' && obj[f.k] !== p) { ['cl', 'cr', 'ct', 'cb', 'fit'].forEach((k) => { delete obj[k]; }); } obj[f.k] = p; input.value = p; thumb(); changed(); snap(); renderPreview(); };
     function thumb() {
       const v = obj[f.k] || '';
       prev.replaceChildren(v && !v.startsWith('builtin:') ? h('img', { src: v, alt: '' }) : h('span', {}, v ? 'איור דוגמה' : 'לחצו כאן ואז Ctrl+V, או גררו תמונה'));

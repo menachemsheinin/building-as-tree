@@ -669,3 +669,29 @@ body.player .s-canvas .ci.step.zoomin { transition-timing-function: cubic-bezier
 .ed-prev .s-canvas .ci.zoomin, .th .s-canvas .ci.zoomin, .th2 .s-canvas .ci.zoomin, body.exporting .s-canvas .ci.zoomin { transform: none; }
 /* edge: x = שוליים רכים בצדדים (תמונה שלא ממלאת את כל הרוחב) */
 .s-canvas .ci.edge-x { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); }
+
+/* wipe: dn = חשיפה מלמעלה למטה (צמיחה כלפי מטה), קצה רך */
+.s-canvas .ci.wipe-dn {
+  opacity: 1 !important; transform: none !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 40%, transparent 60%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 40%, transparent 60%, transparent 100%);
+  -webkit-mask-size: 100% 300%; mask-size: 100% 300%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: 0 100%; mask-position: 0 100%;
+}
+.s-canvas .ci.wipe-dn.on { -webkit-mask-position: 0 0; mask-position: 0 0; }
+body.player .s-canvas .ci.wipe-dn { transition: -webkit-mask-position 9s cubic-bezier(.3,0,.7,1), mask-position 9s cubic-bezier(.3,0,.7,1); }
+body.exporting .s-canvas .ci.wipe-dn, .ed-prev .s-canvas .ci.wipe-dn, .th .s-canvas .ci.wipe-dn, .th2 .s-canvas .ci.wipe-dn { -webkit-mask-position: 0 0; mask-position: 0 0; }
+
+/* wipe: upl = חשיפה מלמטה למעלה לאט (צמיחה), קצה רך */
+.s-canvas .ci.wipe-upl {
+  opacity: 1 !important; transform: none !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, #000 60%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, transparent 40%, #000 60%, #000 100%);
+  -webkit-mask-size: 100% 300%; mask-size: 100% 300%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: 0 0; mask-position: 0 0;
+}
+.s-canvas .ci.wipe-upl.on { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+body.player .s-canvas .ci.wipe-upl { transition: -webkit-mask-position 14s cubic-bezier(.3,0,.7,1), mask-position 14s cubic-bezier(.3,0,.7,1); }
+body.exporting .s-canvas .ci.wipe-upl, .ed-prev .s-canvas .ci.wipe-upl, .th .s-canvas .ci.wipe-upl, .th2 .s-canvas .ci.wipe-upl { -webkit-mask-position: 0 100%; mask-position: 0 100%; }

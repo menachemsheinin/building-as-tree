@@ -1412,7 +1412,20 @@
       if (it.src && (cl || cr || ct || cb) && cl + cr < 95 && ct + cb < 95) {
         const fx = 100 / (100 - cl - cr), fy = 100 / (100 - ct - cb);
         inner = h('div', { style: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden' } },
-          h('img', { src: it.src, alt: it.alt || '', draggable: 'false', style: { position: 'absolute', display: 'block', objectFit: 'fill', width: fx * 100 + '%', height: fy * 100 + '%', left: -(cl * fx) + '%', top: -(ct * fy) + '%', maxWidth: 'none' } }));
+          h('img', { src: it.src, alt: it.alt || '', draggable: 'false', style: { position: 'absolute', display: 'block', objectFit: 'fill', width: fx * 100 + '%', height: fy * 100 + '%', left: -(cl * fx) + '%', top: -(ct * fy) + '%', maxWidth: 'none' },
+            // שומר מפני עיוות: אם יחס החיתוך לא תואם ליחס המסגרת, מרחיב את החיתוך בשוליים (במקום למתוח את התמונה)
+            onload: (e) => {
+              const im = e.target, nw = im.naturalWidth, nh = im.naturalHeight, bw = it.w || 0, bh = it.h || 0;
+              if (!nw || !nh || !bw || !bh) return;
+              let L = cl / 100, R = cr / 100, T = ct / 100, B = cb / 100;
+              const shown = nw * (1 - L - R) / (nh * (1 - T - B)), box = bw / bh;
+              if (Math.abs(box / shown - 1) < 0.01) return;
+              if (box > shown) { const ex = (1 - T - B) - nw * (1 - L - R) / (nh * box); T += ex / 2; B += ex / 2; }
+              else { const ex = (1 - L - R) - box * nh * (1 - T - B) / nw; L += ex / 2; R += ex / 2; }
+              if (L + R >= 0.99 || T + B >= 0.99) return;
+              const gx = 1 / (1 - L - R), gy = 1 / (1 - T - B);
+              im.style.width = gx * 100 + '%'; im.style.height = gy * 100 + '%'; im.style.left = -(L * gx * 100) + '%'; im.style.top = -(T * gy * 100) + '%';
+            } }));
       } else {
         inner = it.src
           ? h('img', { src: it.src, alt: it.alt || '', draggable: 'false', style: { width: '100%', height: '100%', objectFit: it.fit === 'contain' ? 'contain' : it.fit === 'fill' ? 'fill' : 'cover', display: 'block' } })
@@ -1510,9 +1523,9 @@
 
   /* SVG וקטורי בשקף חופשי (shape 'svg'): רק צורות בסיסיות ותכונות ציור. כל השאר (script, on*, href, style) נמחק */
   const SVG_TAGS = new Set(['g', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'path', 'animate', 'image']);
-  const SVG_ANIM_ATTR = new Set(['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2', 'opacity', 'stroke-opacity', 'fill-opacity', 'stroke-dasharray', 'points']); // אנימציה (SMIL) רק על תכונות גאומטריות, בלי קישורים
+  const SVG_ANIM_ATTR = new Set(['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2', 'opacity', 'stroke-opacity', 'fill-opacity', 'stroke-dasharray', 'stroke-dashoffset', 'points']); // אנימציה (SMIL) רק על תכונות גאומטריות, בלי קישורים
   const SVG_ATTRS = new Set(['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2', 'points', 'd', 'fill', 'stroke',
-    'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'transform', 'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray',
+    'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'transform', 'stroke-linejoin', 'stroke-linecap', 'stroke-dasharray', 'stroke-dashoffset', 'pathLength',
     'href', 'preserveAspectRatio', 'attributeName', 'values', 'keyTimes', 'dur', 'repeatCount', 'begin', 'calcMode', 'keySplines']);
   const sanitizeSvg = (src) => {
     let doc;
